@@ -117,8 +117,6 @@ import headerBanner from '@/components/header-banner/index.vue'
 import image1 from './images/aboutme.jpg'
 import image2 from './images/aboutme_2.jpg'
 
-let globalPhotoGraphaIndex = 0
-
 const photoGraphaList = [
 	{
 		title: '随处撸码',
@@ -133,9 +131,26 @@ const photoGraphaList = [
 		htmlSrc: 'https://bh-lay.tuchong.com/'
 	}
 ]
-const photoGraphaIndex = ref(globalPhotoGraphaIndex)
+// 头图索引持久化：每次打开（含刷新）轮换到下一张，避免模块变量在刷新后重置为 0 导致永远是第一张。
+const headerIndexKey = 'about-me-header-index'
+function getInitialIndex (): number {
+	try {
+		const saved = Number(localStorage.getItem(headerIndexKey))
+		if (Number.isInteger(saved) && saved >= 0 && saved < photoGraphaList.length) {
+			return saved
+		}
+	} catch (_) {
+		// localStorage 不可用时回退到 0
+	}
+	return 0
+}
+const photoGraphaIndex = ref(getInitialIndex())
 
 function nextIndex (index: number) {
-	globalPhotoGraphaIndex = index
+	try {
+		localStorage.setItem(headerIndexKey, String(index))
+	} catch (_) {
+		// 存储不可用时保持内存轮换，避免抛错中断渲染
+	}
 }
 </script>

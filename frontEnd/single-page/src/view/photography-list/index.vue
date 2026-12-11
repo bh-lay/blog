@@ -126,12 +126,17 @@
 import { ref, onMounted } from 'vue'
 import headerBanner from '@/components/header-banner/index.vue'
 import Item from './item.vue'
-import image1 from '@/components/sns-page-layout/images/opus_@2x.jpg'
-import image2 from '@/components/sns-page-layout/images/yangshuo.jpg'
-
-let globalPhotoGraphaIndex = 0
+import image1 from './images/opus_@2x.jpg'
+import image2 from './images/yangshuo.jpg'
+import image3 from './images/pingtan-seaport.jpg'
 
 const photoGraphaList = [
+	{
+		imgSrc: image3,
+		title: '平潭海港',
+		author: '剧中人',
+		position: 'center top'
+	},
 	{
 		imgSrc: image1,
 		htmlSrc: 'https://bh-lay.tuchong.com/14431809/#image24933177',
@@ -144,7 +149,21 @@ const photoGraphaList = [
 		author: '剧中人'
 	}
 ]
-const photoGraphaIndex = ref(globalPhotoGraphaIndex)
+// 头图索引持久化到 localStorage：每次打开（含刷新）都从上次的位置轮换到下一张，
+// 不再依赖模块级变量——模块变量在页面刷新 / 新标签页打开时会重置为 0，导致永远是第一张。
+const headerIndexKey = 'photography-header-index'
+function getInitialIndex (): number {
+	try {
+		const saved = Number(localStorage.getItem(headerIndexKey))
+		if (Number.isInteger(saved) && saved >= 0 && saved < photoGraphaList.length) {
+			return saved
+		}
+	} catch (_) {
+		// localStorage 不可用（隐私模式 / 禁用）时回退到 0
+	}
+	return 0
+}
+const photoGraphaIndex = ref(getInitialIndex())
 const intro = '摄影是小剧为数不多的爱好之一，这里仅仅是收藏一些还能看的过去的照片，作品托管在图虫。'
 const thirdProfile = ref({
 	title: '图虫',
@@ -154,7 +173,11 @@ const postList = ref<any[]>([])
 const isLoading = ref(false)
 
 function nextIndex (index: number) {
-	globalPhotoGraphaIndex = index
+	try {
+		localStorage.setItem(headerIndexKey, String(index))
+	} catch (_) {
+		// 存储不可用时保持内存轮换，避免抛错中断渲染
+	}
 }
 
 function getList () {
