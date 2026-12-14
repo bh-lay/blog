@@ -93,7 +93,8 @@
 	<div
 		class="header-banner"
 		:style="{
-			backgroundImage: `url(${photography.imgSrc})`
+			backgroundImage: `url(${photography.imgSrc})`,
+      backgroundPosition: photography.position || 'center center'
 		}"
 		:class="[
 			photographyLoaded ? 'zoom-show' : '',
@@ -110,14 +111,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { loadImg } from '@/common/ts/node-utils'
 
 interface Photography {
 	imgSrc?: string
 	title?: string
 	author?: string
-	htmlSrc?: string
+	htmlSrc?: string,
+  position?: string
 }
 
 const props = withDefaults(defineProps<{
@@ -139,18 +141,20 @@ const emit = defineEmits<{ (e: 'nextIndex', index: number): void }>()
 const photographyLoaded = ref(false)
 const photography = ref<Photography>({})
 
-const startTime = new Date().getTime()
-photography.value = props.photoGraphaList[props.photoGraphaIndex] || {}
+onMounted(() => {
+  const startTime = new Date().getTime()
+  photography.value = props.photoGraphaList[props.photoGraphaIndex] || {}
 
-let nextIndex = props.photoGraphaIndex + 1
-if (nextIndex >= props.photoGraphaList.length) {
-	nextIndex = 0
-}
-emit('nextIndex', nextIndex)
-loadImg(photography.value.imgSrc || '', () => {
-	const spendTime = new Date().getTime() - startTime
-	setTimeout(() => {
-		photographyLoaded.value = true
-	}, 1200 - spendTime)
+  let nextIndex = props.photoGraphaIndex + 1
+  if (nextIndex >= props.photoGraphaList.length) {
+    nextIndex = 0
+  }
+  emit('nextIndex', nextIndex)
+  loadImg(photography.value.imgSrc || '', () => {
+    const spendTime = new Date().getTime() - startTime
+    setTimeout(() => {
+      photographyLoaded.value = true
+    }, 1200 - spendTime)
+  })
 })
 </script>
