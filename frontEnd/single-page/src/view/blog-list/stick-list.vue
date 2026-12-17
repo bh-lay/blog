@@ -153,8 +153,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter, onBeforeRouteUpdate } from 'vue-router'
 import Stick from '@/components/common/stick.vue'
 import { markArticleClick } from '@/common/view-transition'
 import BlogTag from '@/components/common/blog-tag.vue'
@@ -240,7 +240,12 @@ onMounted(() => {
 	loadMore()
 })
 
-watch(() => route.fullPath, () => {
-	refresh()
+// 仅在列表组件被复用、且 query（tag/page）真正变化时重载。
+// 进出博文详情会触发 keep-alive 的 deactivate/activate，组件不会被复用，
+// 因此这里不会误触发，返回列表时能保留已加载的数据和滚动进度。
+onBeforeRouteUpdate((to, from) => {
+	if (to.query.tag !== from.query.tag || to.query.page !== from.query.page) {
+		refresh()
+	}
 })
 </script>

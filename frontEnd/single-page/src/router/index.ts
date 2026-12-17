@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
-import { beforeRouterChange } from '@/common/view-transition'
+import { beforeRouterChange, afterRouterChange } from '@/common/view-transition'
 import Index from '@/view/index/index.vue'
 import BlogList from '@/view/blog-list/index.vue'
 import BlogDetail from '@/view/blog-detail/index.vue'
@@ -84,5 +84,6 @@ const router = createRouter({
 })
 
 router.beforeEach(beforeRouterChange)
+router.afterEach(afterRouterChange)
 
 export default router

@@ -118,6 +118,9 @@ import tagList from './tag-list.vue'
 import image1 from './images/architecture-b3.jpg'
 import image2 from './images/architecture-b3-2.jpg'
 
+// 供 App.vue 的 keep-alive 白名单按 name 命中（当前仅博文列表页被缓存）
+defineOptions({ name: 'BlogListPage' })
+
 const photoGraphaList = [
 	{
 		imgSrc: image1,

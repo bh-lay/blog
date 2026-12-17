@@ -37,7 +37,7 @@
 	</div>
 </template>
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount, onActivated, onDeactivated, nextTick } from 'vue'
 
 interface StickItemStyle {
 	position: 'absolute' | 'relative'
@@ -84,6 +84,9 @@ let lastRowBottomPosition: number[] = []
 let widgetIDMax = 0
 let resizeTimer: ReturnType<typeof setTimeout> | null = null
 let lastTriggerScrollTime = 0
+// keep-alive 停活期间组件的 DOM 会被 Vue 移入隐藏容器，此时读到的 clientWidth 为 0。
+// 用该标志屏蔽停活期的尺寸变化回调，避免用错误宽度重排导致列表位置错位。
+let isActive = true
 
 const setItemRef = (el: any, item: StickItem) => {
 	if (el) {
@@ -95,6 +98,9 @@ const setItemRef = (el: any, item: StickItem) => {
 
 function buildLayout (): boolean {
 	const width = outer.value ? outer.value.clientWidth : 0
+	// 宽度为 0 说明组件尚未挂载或正处于 keep-alive 停活的隐藏容器中，
+	// 此时布局数据无效，跳过重排以免污染 outerWidth / 列宽。
+	if (width <= 0) return false
 	if (width !== outerWidth.value) {
 		outerWidth.value = width
 		lastRowBottomPosition = []
@@ -212,6 +218,10 @@ function syncList () {
 }
 
 function scrollListener () {
+	// 停活期间不响应滚动：组件被 keep-alive 缓存时 DOM 已移入隐藏容器，
+	// 但 scroll 监听仍挂在 document 上，此时读到的是外层页面（如详情页）的滚动，
+	// 会误触发 onScrollEnd 让隐藏的列表错误地加载更多。
+	if (!isActive) return
 	const now = new Date().getTime()
 	if (
 		now - lastTriggerScrollTime > 500 &&
@@ -223,6 +233,8 @@ function scrollListener () {
 }
 
 function resizeListener () {
+	// 停活期间不响应尺寸变化：DOM 已移入隐藏容器，测得的宽度不可信。
+	if (!isActive) return
 	if (resizeTimer) clearTimeout(resizeTimer)
 	resizeTimer = setTimeout(() => refresh(), 500)
 }
@@ -239,6 +251,22 @@ onBeforeUnmount(() => {
 	document.removeEventListener('scroll', scrollListener)
 	window.removeEventListener('resize', resizeListener)
 	if (resizeTimer) clearTimeout(resizeTimer)
+})
+
+// 重新激活时用当前真实宽度重排：离开期间窗口尺寸可能已变化，
+// buildLayout 会命中宽度差并重新计算列数与列宽，修正可能存在的错位。
+onActivated(() => {
+	isActive = true
+	refresh()
+})
+
+// 停活后丢弃排队中的重排任务，避免定时器在隐藏容器中以 0 宽度执行。
+onDeactivated(() => {
+	isActive = false
+	if (resizeTimer) {
+		clearTimeout(resizeTimer)
+		resizeTimer = null
+	}
 })
 
 watch(() => props.list, () => syncList())

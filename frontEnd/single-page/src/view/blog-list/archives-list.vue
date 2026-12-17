@@ -62,7 +62,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, onBeforeRouteUpdate } from 'vue-router'
 import { timeFormat } from '@/ui-library/filters'
 
 const route = useRoute()
@@ -125,9 +125,14 @@ onMounted(() => {
 	getList()
 })
 
-watch(() => route.query.tag, () => {
-	page.value.pageIndex = 1
-	getList()
+// 仅在列表组件被复用、且 tag 真正变化时重载（如用户在列表内切换标签）。
+// 进出博文详情走 keep-alive 的 deactivate/activate，不会命中这里，
+// 从而保留离开时的分页和数据，避免返回时被重置为第一页。
+onBeforeRouteUpdate((to, from) => {
+	if (to.query.tag !== from.query.tag) {
+		page.value.pageIndex = 1
+		getList()
+	}
 })
 
 watch(() => page.value.pageIndex, () => {
